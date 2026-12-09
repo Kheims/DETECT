@@ -48,7 +48,7 @@ and slurm. The command that runs a script or a config is in the README.
 - Setup: `uv sync`. Python 3.13+, Java 17+ for DesigniteJava. A GPU is
   recommended for the sequence and GNN models.
 - Reproduce a model family: use the commands of `README.md`, section
-  "Reproducing the paper results".
+  "Training".
 - Change a hyperparameter: override it on the command line, for example
   `'--training.seeds=[42,43]'`. Do not edit `config/defaults.yml`.
 - New experiment: add a YAML in `config/experiments/` that starts with
@@ -60,7 +60,7 @@ and slurm. The command that runs a script or a config is in the README.
 - Compare several detectors on the same samples: run their configs in the same
   artifacts folder, so they share the folds of the folds stage, then
   `scripts/cv/eval_eligible.py` and `scripts/cv/summarize_cv.py` (README,
-  section "Scores of the 17 models").
+  section "Scores").
 - Tables and figures:
   `uv run python scripts/report_runs.py --artifacts-root artifacts`.
 

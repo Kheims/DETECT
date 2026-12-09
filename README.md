@@ -1,10 +1,31 @@
-# DETECT
+<h1 align="center">DETECT</h1>
 
-**DE**sign defec**T** **E**valuation and **C**lassification **T**oolkit for code smell detection.
+<h3 align="center">
+  <b>DE</b>sign defec<b>T</b> <b>E</b>valuation and <b>C</b>lassification <b>T</b>oolkit
+</h3>
 
-DETECT trains and evaluates classical ML, sequence and graph neural network detectors of four code smells (Feature Envy, Long Method, Blob and Data Class) on the MLCQ dataset [1]. Every model goes through the same preprocessing, labels, folds and metrics. One entry point, YAML configuration.
+<div align="center">
+
+[![Paper](https://img.shields.io/badge/Paper-IST%202026-2f6f9f?style=flat&labelColor=gray)](https://doi.org/10.1016/j.infsof.2026.108242)
+[![Data](https://img.shields.io/badge/Data-MLCQ-2f6f9f?style=flat&labelColor=gray)](https://doi.org/10.5281/zenodo.3666840)
+[![Python](https://img.shields.io/badge/Python-3.13%2B-2f6f9f?style=flat&labelColor=gray&logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/github/license/Kheims/DETECT?style=flat&color=2f6f9f&labelColor=gray)](LICENSE)
+
+</div>
+
+---
+
+DETECT trains and evaluates 17 detectors of four code smells (Long Method, Data Class, Blob and Feature Envy) on the MLCQ dataset [1]. Every model goes through the same preprocessing, labels, folds and metrics, and one entry point runs each model from a YAML configuration.
 
 ![Pipeline overview](docs/diagrams/pipeline_overview.svg)
+
+## Models
+
+| Family | Input | Models |
+|---|---|---|
+| Classical ML | 21 OO metrics from DesigniteJava [3] | Random Forest, SVM, XGBoost, Decision Tree, J48, KNN, MLP, Naive Bayes |
+| Sequences | 512-token chunks of the code | LSTM, BiLSTM, BiLSTM with attention, GRU, CNN, CodeBERT |
+| Graphs | AST of each snippet | GCN, GAT, GraphSAGE |
 
 ## Setup
 
@@ -13,30 +34,25 @@ git clone https://github.com/Kheims/DETECT.git && cd DETECT
 uv sync
 ```
 
-Requires Python 3.13+, Java 17+ (for DesigniteJava) and [uv](https://docs.astral.sh/uv/). Java 17 or later must be the first `java` in `PATH`. The CodeBERT runs download `microsoft/codebert-base` from the Hugging Face Hub at the first run.
+Requires Python 3.13+, Java 17+ (for DesigniteJava) and [uv](https://docs.astral.sh/uv/). The first `java` in `PATH` must be Java 17 or later. The CodeBERT runs download `microsoft/codebert-base` from the Hugging Face Hub at the first run.
 
 ## Dataset
 
-MLCQ [1] lists 14,739 reviews of 4,770 Java snippets. It gives the location of each snippet on GitHub (repository, commit, file and lines) and does not hold the code. `data/` holds the original table and two files with the code:
+MLCQ [1] lists 14,739 reviews of 4,770 Java snippets. It gives the location of each snippet on GitHub and does not hold the code. `data/` holds the original table and two files with the code:
 
-| File | Content | Source |
-|---|---|---|
-| `MLCQCodeSmellSamples.csv` | the reviews and the location of each snippet | Zenodo record [3666840](https://zenodo.org/records/3666840), unchanged |
-| `MLCQCodeSmellSamples.json` | original dataset: 13,456 reviews of 4,367 snippets, with the code | the files that GitHub serves at the locations of the CSV |
-| `mlcq_complete/MLCQCodeSmellSamples.json` | complete dataset: 14,739 reviews of 4,770 snippets, with the code | the original dataset and the 403 snippets recovered below |
-| `mlcq_complete/provenance.csv` | where the code of each snippet was read | |
-| `mlcq_complete/missing_samples.csv` | the 403 recovered snippets: original repository and repository where the code was read | |
+| File | Content |
+|---|---|
+| `MLCQCodeSmellSamples.csv` | the reviews and the location of each snippet, from Zenodo record [3666840](https://zenodo.org/records/3666840) |
+| `MLCQCodeSmellSamples.json` | original dataset: 13,456 reviews of 4,367 snippets, with the code |
+| `mlcq_complete/MLCQCodeSmellSamples.json` | complete dataset: 14,739 reviews of 4,770 snippets, with the code |
 
-GitHub no longer serves 403 snippets at the location of the CSV, because their repository was renamed, moved or deleted. Their commit hash still identifies them. We found 343 of them in another GitHub repository that holds the same commit (the renamed repository or a copy of it) and 60 in the [Software Heritage](https://www.softwareheritage.org) archive. `data/mlcq_complete/missing_samples.csv` holds the mapping between the original repositories and the new ones.
+GitHub no longer serves 403 snippets at the location of the CSV, because their repository was renamed, moved or deleted. We found 343 of them in another GitHub repository that holds the same commit and 60 in the [Software Heritage](https://www.softwareheritage.org) archive. `data/mlcq_complete/missing_samples.csv` maps each original repository to the new one.
 
 Three scripts rebuild the two files with code from the CSV:
 
 ```bash
-# code of each snippet at the location of the CSV
 uv run python scripts/data/extract_mlcq_snippets.py
-# where the commit of each missing snippet is today
 uv run python scripts/data/check_mlcq_availability.py
-# code of the missing snippets, then the complete dataset
 uv run python scripts/data/build_mlcq_complete.py
 ```
 
@@ -61,11 +77,13 @@ for model in gcn gat graphsage; do
 done
 ```
 
-The 17 models share one protocol: the same snippets, the same folds (10 seeds x 5 stratified folds, written once by the folds stage), a grid or an early stopping decided on the validation part and one threshold per smell tuned on the validation part.
+The 17 models share the same snippets and the same folds (10 seeds x 5 stratified folds). On the validation part, the pipeline picks the grid point of the classical models, stops the training of the neural models and tunes one threshold per smell.
+
+`config/experiments/gnn_ablation.yml` trains 48 graph models (3 architectures x 2 losses x 2 edge sets x 2 node feature sets x Word2Vec tokens or not) on the five folds of seed 42.
 
 ### Label rules
 
-The normalization stage turns the reviews of a snippet into one label per smell. DS1 and DS2 are the two rules of Madeyski and Lewowski [2]. One override changes the rule for every model:
+The normalization stage turns the reviews of a snippet into one label per smell. DS1 and DS2 are the two rules of Madeyski and Lewowski [2].
 
 | Rule | A smell is present when | Override |
 |---|---|---|
@@ -73,9 +91,9 @@ The normalization stage turns the reviews of a snippet into one label per smell.
 | DS2 | the median severity is major or critical | `--normalization.rule=ds2` |
 | majority | more than half of the reviews give minor, major or critical | `--normalization.method=majority` |
 
-### Original or complete dataset
+### Complete dataset
 
-The configs read the original dataset (4,367 snippets). This override selects the complete dataset (4,770 snippets):
+The configs read the original dataset. Add this override to read the complete dataset:
 
 ```bash
 --normalization.input_json=data/mlcq_complete/MLCQCodeSmellSamples.json
@@ -91,63 +109,36 @@ for config in config/experiments/{classical,sequence,gnn}_*_pipeline.yml; do
 done
 ```
 
-On a Slurm cluster, `scripts/slurm/submit_benchmark.sh $ROOT $OPTS` submits the same 17 models as job arrays.
+On a Slurm cluster, `scripts/slurm/submit_benchmark.sh $ROOT $OPTS` submits the 17 models as job arrays. Any other YAML key can be set on the command line in the same way, for example `'--ablation.seeds=[42,43]'`.
 
-### Other overrides
-
-Any YAML key can be set on the command line. The pipeline runs again only the stages that the change affects. Config files inherit from `config/defaults.yml`.
-
-```bash
-uv run python main.py --config config/experiments/sequence_lstm_pipeline.yml \
-  '--training.hidden_dim=512' '--ablation.seeds=[42,43]'
-```
-
-`config/experiments/gnn_ablation.yml` trains 48 graph models (3 architectures x 2 losses x 2 edge sets x 2 node feature sets x Word2Vec tokens or not) on the five folds of seed 42.
-
-## Scores and significance tests
+## Scores
 
 ```bash
 uv run python scripts/cv/eval_eligible.py --config config/experiments/benchmark.yml --eligible_eval.root=$ROOT \
   --eligible_eval.input_json=$(ls $ROOT/cache/normalization/*/normalized*.json)
-uv run python scripts/cv/summarize_cv.py $ROOT/benchmark \
-  --folds $(ls $ROOT/cache/folds/*/folds.json) --baseline codebert
+uv run python scripts/cv/summarize_cv.py $ROOT/benchmark --folds $(ls $ROOT/cache/folds/*/folds.json)
 ```
 
-The first script scores each smell on the snippets of its level: methods for Feature Envy and Long Method, classes for Blob and Data Class. The second script gives the mean MCC of each model over the 50 runs with its 95% interval. With `--baseline`, it adds the paired difference between each model and the baseline, tested with the corrected resampled t-test and adjusted with the Holm method.
-
-The records in `results/` let you run the tests without training. For example, the 17 models against CodeBERT with DS1 labels on the original dataset:
-
-```bash
-uv run python scripts/cv/summarize_cv.py results/ds1_4367/benchmark \
-  --folds results/ds1_4367/folds.json --baseline codebert
-```
-
-```
-  gcn {"eligible_only": true, "split_strategy": "kfold"} macro_mcc         diff=-0.014 [-0.055, +0.027] wins=18/50 p=0.502 p_holm=0.502
-  xgboost {"eligible_only": true, "split_strategy": "kfold"} macro_mcc         diff=-0.057 [-0.099, -0.016] wins=5/50 p=0.00801 p_holm=0.0401
-```
+The first script scores each smell on the snippets of its level: methods for Long Method and Feature Envy, classes for Data Class and Blob. The second script gives the mean MCC, F1 and PR-AUC of each model over the 50 runs, with the 95% interval.
 
 ## Results
 
-`results/` holds the records of our runs for each label rule and each dataset: 50 runs for each of the 17 models, the folds and the summary. `results/README.md` describes the files.
+`results/` holds the records of our runs for each label rule and each dataset: the 50 runs of each of the 17 models, the folds and the summary. `results/README.md` describes the files. The summary script reads them without any training:
 
-A run writes into its artifacts folder: `resolved_config.yml`, `cache/<stage>/<fingerprint>/` with the output of each stage and a `stage_meta.json` (config, date, commit), `runs/<fingerprint>/` for each training and `reports/<config>_<timestamp>/` with `records.json`, `summary.csv` and `predictions.jsonl`. `scripts/collect_results.sh` copies the records of an artifacts folder to `results/`.
+```bash
+uv run python scripts/cv/summarize_cv.py results/ds1_4367/benchmark --folds results/ds1_4367/folds.json
+```
+
+A run writes its outputs to its artifacts folder, and `scripts/collect_results.sh` copies the records of that folder to `results/`.
 
 ## Pipeline stages
 
-**Normalization** -- Aggregates the reviews of each snippet into binary labels (aggregation: median, majority, max or min, rules: ds1, ds2).
-
-**Metric extraction** -- DesigniteJava [3] extracts 11 type-level metrics (NOF, NOM, WMC, DIT, LCOM, FANIN, FANOUT, ...) and 3 method-level metrics (LOC, CC, PC) aggregated by max, sum and mean, plus the method count. 21 features in total.
-
-**Token dataset** -- A regex tokenizer or the CodeBERT tokenizer reads each snippet as consecutive 512-token chunks. The vocabulary comes from the training part.
-
-**AST construction** -- The ANTLR Java 8 grammar parses each snippet into a syntax tree with 202 node types, exported as DOT then converted to PyTorch Geometric graphs.
-
-**Folds** -- Train, validation and test parts of every (seed, fold), built once over the snippets that have an AST.
-
-**Training** -- `training.used_method` selects classical, sequence, chunked_sequence, gnn or codebert.
-
-**Caching** -- SHA-256 fingerprint per stage. A stage whose inputs did not change is skipped.
+- Normalization: aggregates the reviews of each snippet into one binary label per smell.
+- Metric extraction: DesigniteJava [3] computes 21 OO metrics for each snippet.
+- Token dataset: a regex tokenizer or the CodeBERT tokenizer reads each snippet as consecutive 512-token chunks.
+- AST construction: the ANTLR Java 8 grammar parses each snippet into a syntax tree with 202 node types, converted to PyTorch Geometric graphs.
+- Folds: the train, validation and test parts of every seed and fold, built once over the snippets that have an AST.
+- Caching: each stage has a SHA-256 fingerprint of its inputs, and the pipeline skips a stage whose inputs did not change.
 
 ## Project structure
 
@@ -157,24 +148,14 @@ config/              # defaults.yml and one YAML per experiment
 mlcq_graphs/         # pipeline, models, training, evaluation
 scripts/             # stages run by the pipeline
   data/              # MLCQ extraction
-  cv/                # scores on eligible snippets, summaries and tests
+  cv/                # scores and summaries
   slurm/             # cluster job scripts
 tools/               # DesigniteJava and the ANTLR Java grammar
-data/                # MLCQ: Zenodo table, original and complete datasets
+data/                # MLCQ table, original and complete datasets
 results/             # records, folds and summaries of our runs
 ```
 
-## Pre-training
-
-We also ran self-supervised pre-training experiments with a GNN encoder. They can be found in the branch [`pretraining`](https://github.com/Kheims/DETECT/tree/pretraining).
-
-## Licence
-
-MIT (`LICENSE`) for the code of DETECT.
-
-- `data/` comes from MLCQ [1] (CC BY 4.0).
-- `tools/designite.jar` is DesigniteJava 1.1.2 [3] (Apache License 2.0).
-- `tools/antlr/` holds the Java 8 grammar of [grammars-v4](https://github.com/antlr/grammars-v4) (BSD).
+The branch [`pretraining`](https://github.com/Kheims/DETECT/tree/pretraining) holds the self-supervised pre-training experiments with a GNN encoder.
 
 ## References
 
@@ -186,4 +167,23 @@ MIT (`LICENSE`) for the code of DETECT.
 
 ## Citation
 
-Mesbah, D., El Madhoun, N., Al Agha, K. and Zouaoui, A. A survey on code smells detection using machine learning techniques. Information and Software Technology 198, 108242 (2026). doi:10.1016/j.infsof.2026.108242
+If you use DETECT, please cite the following paper:
+
+```bibtex
+@article{mesbah2026survey,
+  title={A survey on code smells detection using machine learning techniques},
+  author={Mesbah, Djamel and El Madhoun, Nour and Al Agha, Khaldoun and Zouaoui, Anis},
+  journal={Information and Software Technology},
+  volume={198},
+  pages={108242},
+  year={2026},
+  publisher={Elsevier},
+  doi={10.1016/j.infsof.2026.108242}
+}
+```
+
+If you use the data, please cite MLCQ [1].
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). `data/` comes from MLCQ [1] (CC BY 4.0), `tools/designite.jar` is DesigniteJava [3] (Apache License 2.0) and `tools/antlr/` holds the Java grammar of [grammars-v4](https://github.com/antlr/grammars-v4) (BSD).
