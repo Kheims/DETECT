@@ -7,6 +7,7 @@
 <div align="center">
 
 [![Paper](https://img.shields.io/badge/Paper-IST%202026-2f6f9f?style=flat&labelColor=gray)](https://doi.org/10.1016/j.infsof.2026.108242)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25023287-2f6f9f?style=flat&labelColor=gray)](https://doi.org/10.5281/zenodo.25023287)
 [![Data](https://img.shields.io/badge/Data-MLCQ-2f6f9f?style=flat&labelColor=gray)](https://doi.org/10.5281/zenodo.3666840)
 [![Python](https://img.shields.io/badge/Python-3.13%2B-2f6f9f?style=flat&labelColor=gray&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/github/license/Kheims/DETECT?style=flat&color=2f6f9f&labelColor=gray)](LICENSE)
@@ -109,7 +110,7 @@ for config in config/experiments/{classical,sequence,gnn}_*_pipeline.yml; do
 done
 ```
 
-On a Slurm cluster, `scripts/slurm/submit_benchmark.sh $ROOT $OPTS` submits the 17 models as job arrays. Any other YAML key can be set on the command line in the same way, for example `'--ablation.seeds=[42,43]'`.
+On a Slurm cluster, `scripts/slurm/submit_benchmark.sh $ROOT $OPTS` submits the 17 models as job arrays. Any other YAML key can be set on the command line as `--<section>.<key>=<value>`, for example `'--ablation.seeds=[42,43]'`.
 
 ## Scores
 
@@ -123,7 +124,7 @@ The first script scores each smell on the snippets of its level: methods for Lon
 
 ## Results
 
-`results/` holds the records of our runs for each label rule and each dataset: the 50 runs of each of the 17 models, the folds and the summary. `results/README.md` describes the files. The summary script reads them without any training:
+`results/` holds the records of our runs for each label rule and each dataset: the 50 runs of each of the 17 models, the folds and the summary. The summary script reads them without any training:
 
 ```bash
 uv run python scripts/cv/summarize_cv.py results/ds1_4367/benchmark --folds results/ds1_4367/folds.json
@@ -167,7 +168,7 @@ The branch [`pretraining`](https://github.com/Kheims/DETECT/tree/pretraining) ho
 
 ## Citation
 
-If you use DETECT, please cite the following paper:
+If you use DETECT, please cite our survey:
 
 ```bibtex
 @article{mesbah2026survey,
@@ -182,7 +183,7 @@ If you use DETECT, please cite the following paper:
 }
 ```
 
-If you use the data, please cite MLCQ [1].
+If you use the data, please cite MLCQ [1]. The code of each release is archived on Zenodo: doi:[10.5281/zenodo.25023287](https://doi.org/10.5281/zenodo.25023287).
 
 ## Licence
 

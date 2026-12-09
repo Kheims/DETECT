@@ -5,6 +5,9 @@ authors:
   - family-names: Mesbah
     given-names: Djamel
 repository-code: "https://github.com/Kheims/DETECT"
+doi: "10.5281/zenodo.25023287"
+version: "1.0.0"
+date-released: "2026-12-09"
 license: MIT
 preferred-citation:
   type: article

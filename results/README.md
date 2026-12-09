@@ -1,6 +1,6 @@
 # Results
 
-Records of our runs of the 17 models, one folder per label rule and dataset (see "Label rules" and "Complete dataset" in the main README). `scripts/collect_results.sh` copies them from the artifacts folders.
+Records of our runs of the 17 models, one folder per label rule and dataset. `scripts/collect_results.sh` copies them from the artifacts folders.
 
 | Folder | Labels | Dataset |
 |---|---|---|
